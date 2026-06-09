@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Taksimetr</title>
+    <style>
+        :root {
+            --bg-color: #090d16;
+            --card-bg: #111827;
+            --primary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --border-color: #1f2937;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .taximeter-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 420px;
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+            border: 1px solid var(--border-color);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .header h1 {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 700;
+        }
+
+        .fare-display {
+            text-align: center;
+            background: #030712;
+            padding: 32px 12px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 2px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fare-amount {
+            font-size: 3.8rem;
+            font-weight: 800;
+            color: var(--primary);
+            font-family: 'Courier New', Courier, monospace;
+            line-height: 1;
+            letter-spacing: -1px;
+        }
+
+        .fare-currency {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .status-bar {
+            text-align: center;
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+        }
+
+        .status-idle { background: #1f2937; color: #9ca3af; }
+        .status-active { background: rgba(16, 185, 129, 0.15); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.3); }
+        .status-waiting { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-box {
+            background: #030712;
+            padding: 14px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text-main);
+            font-family: monospace;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-start { background-color: var(--primary); color: #042f1a; }
+        .btn-start:hover { background-color: #059669; }
+
+        .btn-wait { background-color: var(--warning); color: #451a03; }
+        .btn-wait:hover { background-color: #d97706; }
+
+        .btn-stop { background-color: var(--danger); color: #ffffff; }
+        .btn-stop:hover { background-color: #dc2626; }
+
+        .hidden { display: none !important; }
+        
+        .tariff-info {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.5;
+            margin-top: 20px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 12px;
+        }
+        
+        .error-msg {
+            color: var(--danger);
+            font-size: 0.8rem;
+            margin-top: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="taximeter-container">
+    <div class="header">
+        <h1>Taksimetr</h1>
+    </div>
+
+    <div class="fare-display">
+        <div class="fare-amount" id="fare">4 500</div>
+        <div class="fare-currency">SO‘M</div>
+    </div>
+
+    <div id="status" class="status-bar status-idle">YURISH BOSHLANMADI</div>
+
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-label">Masofa</div>
+            <div class="stat-value" id="distance">0.00 km</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Tezlik</div>
+            <div class="stat-value" id="speed">0 km/h</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Umumiy Vaqt</div>
+            <div class="stat-value" id="total-time">00:00</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Kutish Vaqti</div>
+            <div class="stat-value" id="wait-time">00:00</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="btn-start" class="btn btn-start">YURISHNI BOSHLASH</button>
+        <button id="btn-wait" class="btn btn-wait hidden">KUTISHNI YOQISH</button>
+        <button id="btn-stop" class="btn btn-stop hidden">YURISHNI TUGATISH</button>
+    </div>
+    
+    <div id="gps-error" class="error-msg hidden"></div>
+
+    <div class="tariff-info">
+        <strong>Tarif rejalari:</strong><br>
+        Minimal: 4,500 so‘m | 1 km = 2,500 so‘m (har 200m = 500 so‘m)<br>
+        Kutish: Dastlabki 2 daqiqa bepul, so‘ng har 1 daqiqa = 500 so‘m
+    </div>
+</div>
+
+<script>
+    const MINIMAL_FARE = 4500;
+    const FARE_PER_KM = 2500; 
+    const FREE_WAIT_LIMIT = 120; 
+    const FARE_PER_WAIT_MIN = 500;
+
+    let currentState = 'idle'; 
+    let totalFare = MINIMAL_FARE;
+    let totalDistance = 0; 
+    let totalSeconds = 0;
+    let waitingSeconds = 0;
+
+    let timerInterval = null;
+    let watchId = null;
+    let lastPosition = null;
+
+    const fareEl = document.getElementById('fare');
+    const distanceEl = document.getElementById('distance');
+    const totalTimeEl = document.getElementById('total-time');
+    const waitTimeEl = document.getElementById('wait-time');
+    const speedEl = document.getElementById('speed');
+    const statusEl = document.getElementById('status');
+    const gpsErrorEl = document.getElementById('gps-error');
+
+    const btnStart = document.getElementById('btn-start');
+    const btnWait = document.getElementById('btn-wait');
+    const btnStop = document.getElementById('btn-stop');
+
+    btnStart.addEventListener('click', startTrip);
+    btnWait.addEventListener('click', toggleWaiting);
+    btnStop.addEventListener('click', stopTrip);
+
+    function startTrip() {
+        if (!navigator.geolocation) {
+            showGPSError("Brauzeringiz GPS geolokatsiyani qo'llab-quvvatlamaydi!");
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition((position) => {
+            gpsErrorEl.classList.add('hidden');
+            currentState = 'running';
+            lastPosition = position;
+            updateUI();
+            
+            timerInterval = setInterval(tick, 1000);
+
+            watchId = navigator.geolocation.watchPosition(updateLocation, handleGPSError, {
+                enableHighAccuracy: true,
+                maximumAge: 0,
+                timeout: 10000
+            });
+        }, (err) => {
+            showGPSError("GPS ruxsati berilmadi yoki signal o'chirib qo'yilgan!");
+        }, { enableHighAccuracy: true });
+    }
+
+    function toggleWaiting() {
+        if (currentState === 'running') {
+            currentState = 'waiting';
+        } else if (currentState === 'waiting') {
+            currentState = 'running';
+        }
+        updateUI();
+    }
+
+    function stopTrip() {
+        if (confirm("Safarni yakunlashni va hisob-kitobni to'xtatishni xohlaysizmi?")) {
+            clearInterval(timerInterval);
+            if (watchId) navigator.geolocation.clearWatch(watchId);
+            
+            currentState = 'idle';
+            btnStart.classList.remove('hidden');
+            btnWait.classList.add('hidden');
+            btnStop.classList.add('hidden');
+            
+            statusEl.className = "status-bar status-idle";
+            statusEl.innerText = "SAFAR YAKUNLANDI";
+            speedEl.innerText = "0 km/h";
+            lastPosition = null;
+        }
+    }
+
+    function tick() {
+        totalSeconds++;
+        if (currentState === 'waiting') {
+            waitingSeconds++;
+        }
+        calculateFare();
+        displayStats();
+    }
+
+    function updateLocation(position) {
+        if (!position.coords) return;
+
+        if (position.coords.speed !== null && position.coords.speed > 0) {
+            let speedKmH = Math.round(position.coords.speed * 3.6);
+            speedEl.innerText = `${speedKmH} km/h`;
+        } else {
+            speedEl.innerText = "0 km/h";
+        }
+
+        if (currentState === 'waiting') {
+            lastPosition = position;
+            return;
+        }
+
+        if (lastPosition) {
+            let dist = haversineDistance(
+                lastPosition.coords.latitude, lastPosition.coords.longitude,
+                position.coords.latitude, position.coords.longitude
+            );
+
+            let accuracy = position.coords.accuracy || 10;
+            if (dist > (accuracy / 2) && dist < 150) { 
+                totalDistance += dist;
+                lastPosition = position;
+            }
+        } else {
+            lastPosition = position;
+        }
+
+        calculateFare();
+        displayStats();
+    }
+
+    function handleGPSError(err) {
+        console.warn(`GPS xatolik (${err.code}): ${err.message}`);
+        if (err.code === 3) {
+            speedEl.innerText = "Izlanmoqda...";
+        }
+    }
+
+    function showGPSError(msg) {
+        gpsErrorEl.innerText = msg;
+        gpsErrorEl.classList.remove('hidden');
+        alert(msg);
+    }
+
+    function haversineDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371000; 
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    function calculateFare() {
+        let distanceFare = (totalDistance / 1000) * FARE_PER_KM;
+        let chargeableWaitSeconds = Math.max(0, waitingSeconds - FREE_WAIT_LIMIT);
+        let waitingFare = chargeableWaitSeconds * (FARE_PER_WAIT_MIN / 60);
+        totalFare = MINIMAL_FARE + distanceFare + waitingFare;
+        totalFare = Math.round(totalFare);
+    }
+
+    function displayStats() {
+        fareEl.innerText = totalFare.toLocaleString('en-US').replace(/,/g, ' ');
+        distanceEl.innerText = `${(totalDistance / 1000).toFixed(2)} km`;
+        totalTimeEl.innerText = formatTime(totalSeconds);
+        waitTimeEl.innerText = formatTime(waitingSeconds);
+    }
+
+    function formatTime(seconds) {
+        let m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        let s = (seconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    }
+
+    function updateUI() {
+        if (currentState === 'running') {
+            btnStart.classList.add('hidden');
+            btnWait.classList.remove('hidden');
+            btnStop.classList.remove('hidden');
+            btnWait.innerText = "KUTISHNI YOQISH";
+            btnWait.className = "btn btn-wait";
+            statusEl.className = "status-bar status-active";
+            statusEl.innerText = "HARAKATLANMOQDA";
+        } else if (currentState === 'waiting') {
+            btnWait.innerText = "YURISHNI DAVOM ETTIRISH";
+            btnWait.className = "btn btn-start";
+            statusEl.className = "status-bar status-waiting";
+            statusEl.innerText = "KUTISH REJIMIDA";
+            speedEl.innerText = "0 km/h";
+        }
+    }
+</script>
+</body>
+</html>
